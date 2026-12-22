@@ -1,0 +1,16 @@
+{
+  "schema": 2,
+  "amountCents": 15000,
+  "provider": {"city": "3106200", "cnpj": "11111111111111", "simple": "1", "registration": "00001", "name": "TESTE CLINICA"},
+  "service": {
+    "description": "TESTE CONSULTA", "completed": true, "reviewed": true, "sameBeneficiary": true,
+    "code": "040101", "competence": "2026-12-01",
+    "buyer": {"name": "TESTE TOMADOR", "cpf": "22222222222"}
+  },
+  "issue": {
+    "series": "00042", "issuedAt": "2026-12-02T10:15:00-03:00",
+    "municipalCode": "000", "nbs": "000000000", "specialRegime": "0",
+    "iss": "1", "retention": "1", "totalIndicator": "0",
+    "finalConsumer": "1", "operation": "000000", "cst": "000", "classification": "000000"
+  }
+}
