@@ -1,0 +1,59 @@
+name: NotaClara
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  security:
+    name: Segurança do repositório
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Verificar workflow, arquivos sensíveis e segredos
+        run: bash tests/ci_security.sh
+
+  laboratory:
+    name: Testes isolados e dependências
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    env:
+      S3_LAB: "1"
+      AWS_EC2_METADATA_DISABLED: "true"
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Preparar árvore descartável sem metadados do Git
+        run: |
+          umask 022
+          install -d -m 0755 "$RUNNER_TEMP/lab"
+          git checkout-index --all --prefix="$RUNNER_TEMP/lab/"
+      - name: Obter e conferir os esquemas públicos
+        run: |
+          cd "$RUNNER_TEMP/lab"
+          mkdir work
+          curl --fail --silent --show-error --location --proto '=https' --retry 3 --max-time 90 \
+            'https://www.gov.br/nfse/pt-br/biblioteca/documentacao-tecnica/producao-restrita/esquemas-xsd-producao-restrita-20261208.zip/@@download/file' \
+            -o work/schema.zip
+          echo '1674752917cda3f7d7ba318c4550e2dd9a1c5af93009680f24f42616db4529e3  work/schema.zip' | sha256sum --check
+      - name: Construir imagens de laboratório
+        run: |
+          cd "$RUNNER_TEMP/lab"
+          bash build.sh
+      - name: Testar fila, SEFIN simulada, certificados sintéticos e S3 local
+        run: |
+          cd "$RUNNER_TEMP/lab"
+          bash tests/check.sh
+      - name: Conferir pacotes instalados e consultar avisos do OSV
+        if: ${{ !cancelled() }}
+        run: |
+          cd "$RUNNER_TEMP/lab"
+          python3 -I tests/ci_dependencies.py
